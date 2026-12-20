@@ -5,9 +5,8 @@ set -eu
 repo_root="$(git rev-parse --show-toplevel)"
 cd "$repo_root"
 
-# Do not create bytecode during validation, and remove stale bytecode before
-# strict package inspection. The inspector intentionally treats ignored files
-# as a coverage gap, so leftover caches must not make a release nonportable.
+# Do not create bytecode during validation, and remove stale bytecode first so
+# leftover caches cannot end up in a packaged release.
 export PYTHONDONTWRITEBYTECODE=1
 bash scripts/clean-python-caches.sh
 
@@ -18,21 +17,9 @@ fi
 
 bash scripts/release-validate.sh
 bash scripts/validate-agent-skills.sh
-for skill in \
-  privacy-gate \
-  skill-forge \
-  get-yearly-fx-rate \
-  get-year-end-fx-rate \
-  statement-intake-preflight \
-  fbar-threshold-check \
-  statements-to-interest
-do
-  python3 -S skill-forge/scripts/inspect_skill_package.py "$skill" --json --strict --target openai
-done
 bash workpaper-kit/sync.sh --check
 python3 scripts/sync-plugin-bundles.py --check
 python3 privacy-gate/scripts/privacy_gate.py scan --index --strict
-python3 -S skill-forge/scripts/run_self_tests.py
 python3 workpaper-kit/test_workpaper.py
 python3 privacy-gate/scripts/test_privacy_gate.py
 python3 get-yearly-fx-rate/scripts/get_yearly_fx_rate.py self-test

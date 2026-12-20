@@ -1,7 +1,7 @@
 #!/usr/bin/env sh
-# Remove only generated Python bytecode caches that can make strict package
-# inspection report incomplete coverage. This intentionally does not use a
-# repo-wide find: every removable path is an expected package cache location.
+# Remove only generated Python bytecode caches so they cannot end up in a
+# packaged release. This intentionally does not use a repo-wide find: every
+# removable path is an expected package cache location.
 set -eu
 
 repo_root="$(git rev-parse --show-toplevel)"
@@ -16,7 +16,6 @@ get-year-end-fx-rate/tests/__pycache__
 get-yearly-fx-rate/scripts/__pycache__
 privacy-gate/scripts/__pycache__
 scripts/__pycache__
-skill-forge/scripts/__pycache__
 statement-intake-preflight/scripts/__pycache__
 statement-intake-preflight/tests/__pycache__
 statements-to-interest/scripts/__pycache__
