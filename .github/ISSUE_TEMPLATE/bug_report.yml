@@ -31,7 +31,6 @@ body:
         - statements-to-interest
         - privacy-gate
         - workpaper-kit
-        - skill-forge submodule integration
         - repository tooling or documentation
     validations:
       required: true

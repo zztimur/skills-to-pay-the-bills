@@ -11,7 +11,7 @@
 <!-- List exact checks and results. Say when a check was not run and why. -->
 
 - [ ] Package self-tests or focused regression tests pass.
-- [ ] Strict `skill-forge` inspection passes for each changed skill package.
+- [ ] `skills-ref validate` passes for each changed skill package.
 - [ ] `privacy-gate` staged scan passes.
 - [ ] `git diff --cached --check` passes.
 

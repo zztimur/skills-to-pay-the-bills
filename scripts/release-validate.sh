@@ -6,8 +6,9 @@ usage() {
     cat <<'EOF'
 Usage: scripts/release-validate.sh [options]
 
-Validate VERSION and CHANGELOG.md for a global release. With --tag, also verify
-that the named vX.Y.Z tag exists and points at HEAD.
+Validate VERSION, CHANGELOG.md and the plugin and marketplace manifest versions
+for a global release. With --tag, also verify that the named vX.Y.Z tag exists
+and points at HEAD.
 
 Options:
   --version <X.Y.Z>  Require VERSION to equal this version.
@@ -70,6 +71,9 @@ if ! awk -v heading="## [$version]" 'index($0, heading) == 1 { found = 1 } END {
     echo "release-validate: CHANGELOG.md has no ## [$version] entry" >&2
     exit 1
 fi
+
+# The plugin and marketplace manifests must carry the same version as VERSION.
+python3 scripts/sync-manifest-versions.py --check
 
 if [ -n "$tag" ]; then
     expected_tag="v$version"

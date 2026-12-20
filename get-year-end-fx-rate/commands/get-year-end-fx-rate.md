@@ -1,5 +1,5 @@
 ---
-description: Find a Treasury/Fiscal Data or verified manual year-end exchange rate with retained proof
+description: The exchange-rate step of the FBAR check. Find the Treasury year-end rate for one currency and year and keep the proof
 argument-hint: "<currency-or-ISO-code> <year>"
 ---
 

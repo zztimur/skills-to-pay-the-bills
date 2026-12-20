@@ -55,10 +55,9 @@ Read `references/policy.md` before changing detection rules, hook behavior, or s
 
 ## Maintainer Checks
 
-After changing this skill (not needed for normal use), run the regression tests plus the repo gatekeeper:
+After changing this skill (not needed for normal use), run the regression tests:
 
 ```bash
 python3 "<package-root>/scripts/test_privacy_gate.py"
-python3 -S skill-forge/scripts/inspect_skill_package.py "<package-root>" --json --strict
 claude plugin validate --strict "<package-root>"  # when Claude tooling is available
 ```

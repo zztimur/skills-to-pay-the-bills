@@ -3,14 +3,14 @@
   "owner": {
     "name": "zztimur"
   },
-  "description": "Local-first Agent Skills for source-linked FBAR support packets and proof-heavy work.",
-  "version": "1.5.0",
+  "description": "Agent Skills that check the $10,000 FBAR (FinCEN Form 114) threshold from your own foreign bank statements, on your own machine.",
+  "version": "1.7.0",
   "plugins": [
     {
       "name": "fbar-proof-kit",
       "source": "./plugins/fbar-proof-kit",
-      "description": "Preflight statements, retain year-end FX proof, and build reviewed FBAR threshold support artifacts locally.",
-      "version": "1.5.0",
+      "description": "Check whether your foreign bank accounts went over the $10,000 FBAR (FinCEN Form 114) threshold, from your own statement PDFs, on your own machine. Answers yes, no, or not enough records, with a packet a tax preparer can check.",
+      "version": "1.7.0",
       "author": {
         "name": "zztimur"
       },
@@ -20,6 +20,9 @@
       "category": "Finance",
       "tags": [
         "fbar",
+        "fincen-114",
+        "foreign-bank-account",
+        "expat-taxes",
         "tax-workpapers",
         "local-first"
       ],

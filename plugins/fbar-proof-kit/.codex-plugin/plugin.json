@@ -1,7 +1,7 @@
 {
   "name": "fbar-proof-kit",
-  "version": "1.6.0",
-  "description": "Build a local, source-linked, review-ready FBAR threshold support packet from machine-readable foreign-bank statements.",
+  "version": "1.7.0",
+  "description": "Check whether your foreign bank accounts went over the $10,000 FBAR (FinCEN Form 114) threshold, from your own statement PDFs, on your own machine. Answers yes, no, or not enough records, with a packet a tax preparer can check.",
   "author": {
     "name": "zztimur",
     "url": "https://github.com/zztimur"
@@ -11,16 +11,19 @@
   "license": "MIT",
   "keywords": [
     "fbar",
+    "fincen-114",
+    "foreign-bank-account",
+    "expat-taxes",
     "foreign-bank-statements",
-    "agent-skills",
     "tax-workpapers",
+    "agent-skills",
     "local-first"
   ],
   "skills": "./skills/",
   "interface": {
     "displayName": "FBAR Proof Kit",
-    "shortDescription": "Local statement-to-FBAR support packets.",
-    "longDescription": "Preflight machine-readable foreign-bank statements, retain reviewed year-end FX proof, and build source-linked FBAR threshold support artifacts without uploading statement data.",
+    "shortDescription": "Did my foreign accounts go over $10,000?",
+    "longDescription": "Checks the $10,000 FBAR (FinCEN Form 114) threshold from your own foreign bank statement PDFs. Verifies the statements, keeps the Treasury year-end exchange rate as proof, and answers yes, no, or not enough records, without uploading statement data.",
     "developerName": "zztimur",
     "category": "Finance",
     "capabilities": [
@@ -31,9 +34,9 @@
     "websiteURL": "https://zztimur.github.io/skills-to-pay-the-bills/",
     "privacyPolicyURL": "https://github.com/zztimur/skills-to-pay-the-bills/blob/main/PRIVACY.md",
     "defaultPrompt": [
-      "Preflight my 2025 foreign-bank statement PDFs for an FBAR threshold review.",
-      "Build a reviewed year-end FX proof workpaper for this non-USD account.",
-      "Check the FBAR threshold only after the statement and ledger review gates pass."
+      "Did my foreign bank accounts go over the $10,000 FBAR threshold in 2025?",
+      "Check these 2025 foreign bank statement PDFs before the FBAR threshold check.",
+      "Find the Treasury year-end exchange rate for my account's currency for FBAR."
     ],
     "brandColor": "#071510",
     "logo": "./assets/social-preview.png",

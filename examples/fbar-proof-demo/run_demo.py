@@ -1,10 +1,14 @@
 #!/usr/bin/env python3
-"""Reproduce the synthetic FBAR proof demo and its public sample artifacts.
+"""Run the synthetic FBAR proof demo.
 
 The script drives the repository's real statement-preflight, FBAR, and
 year-end-FX CLIs. It does not import or reimplement their parser or calculation
 logic. All statement content, identifiers, balances, and institution names are
 invented for this demo.
+
+By default every output goes to the git-ignored folder work/fbar-proof-demo, so
+a run never changes a tracked file. Maintainers refresh the committed sample
+packet and the README media with --update-committed.
 """
 
 from __future__ import annotations
@@ -14,21 +18,22 @@ import hashlib
 import importlib.util
 import json
 import os
+import re
 import shlex
 import shutil
 import subprocess
 import sys
 import tempfile
+from dataclasses import dataclass
 from decimal import Decimal
 from pathlib import Path
 from typing import Any, Iterable, Sequence
 
 
 DEMO_ROOT = Path(__file__).resolve().parent
-REPO_ROOT = Path(os.environ.get("FBAR_DEMO_REPO_ROOT", DEMO_ROOT.parents[1])).resolve()
-FIXTURE_ROOT = DEMO_ROOT / "fixtures" / "statements"
-DEFAULT_ARTIFACT_ROOT = DEMO_ROOT / "artifacts"
-DEFAULT_MEDIA_ROOT = REPO_ROOT / "docs" / "assets" / "demo"
+REPO_ROOT = DEMO_ROOT.parents[1]
+DEFAULT_OUTPUT_ROOT = REPO_ROOT / "work" / "fbar-proof-demo"
+COMMITTED_MEDIA_ROOT = REPO_ROOT / "docs" / "assets" / "demo"
 
 PREFLIGHT_SCRIPT = REPO_ROOT / "statement-intake-preflight" / "scripts" / "statement_intake_preflight.py"
 FBAR_SCRIPT = REPO_ROOT / "fbar-threshold-check" / "scripts" / "fbar_threshold_check.py"
@@ -56,16 +61,92 @@ class DemoError(RuntimeError):
     """A demo assertion or required command failed."""
 
 
-def _dependency_ready() -> bool:
-    return all(importlib.util.find_spec(name) is not None for name in ("reportlab", "pdfplumber", "PIL"))
+@dataclass(frozen=True)
+class DemoLayout:
+    """Where one run writes. Only --update-committed points at tracked files."""
+
+    run_root: Path
+    fixture_root: Path
+    artifact_root: Path
+    media_root: Path | None
+    committed: bool
+
+    @property
+    def manifest_path(self) -> Path:
+        return self.run_root / "demo-manifest.json"
+
+    @property
+    def transcript_path(self) -> Path:
+        return self.run_root / "demo-run.txt"
+
+    @property
+    def checksum_path(self) -> Path:
+        return self.run_root / CHECKSUM_ASSET
+
+
+def scratch_layout(output_root: Path, *, media: bool) -> DemoLayout:
+    return DemoLayout(
+        run_root=output_root,
+        fixture_root=output_root / "fixtures" / "statements",
+        artifact_root=output_root / "artifacts",
+        media_root=output_root / "media" if media else None,
+        committed=False,
+    )
+
+
+def committed_layout() -> DemoLayout:
+    return DemoLayout(
+        run_root=DEMO_ROOT,
+        fixture_root=DEMO_ROOT / "fixtures" / "statements",
+        artifact_root=DEMO_ROOT / "artifacts",
+        media_root=COMMITTED_MEDIA_ROOT,
+        committed=True,
+    )
+
+
+# Import name -> name to pass to pip.
+REQUIRED_PACKAGES = {"pdfplumber": "pdfplumber", "reportlab": "reportlab", "PIL": "pillow"}
+
+
+def _missing_packages() -> list[str]:
+    return [
+        pip_name
+        for import_name, pip_name in REQUIRED_PACKAGES.items()
+        if importlib.util.find_spec(import_name) is None
+    ]
+
+
+MINIMUM_PYTHON = (3, 11)
+
+
+def _runtime_problem() -> tuple[str, str] | None:
+    """Return (short reason, full hint) when this Python cannot run the demo."""
+    if sys.version_info < MINIMUM_PYTHON:
+        found = f"{sys.version_info.major}.{sys.version_info.minor}"
+        return (
+            f"Python {found} is too old",
+            f"This is Python {found} ({sys.executable}). The demo needs Python 3.11, 3.12 or 3.13. "
+            "Create the virtual environment with a newer Python, for example: python3.12 -m venv .venv",
+        )
+    missing = _missing_packages()
+    if missing:
+        return (
+            f"{', '.join(missing)} not found",
+            f"This Python ({sys.executable}) is missing: {', '.join(missing)}. "
+            "Activate the virtual environment from the README's \"Run the demo\" steps, "
+            "or install the packages with: python3 -m pip install -r requirements.txt",
+        )
+    return None
 
 
 def _bootstrap_runtime() -> None:
     """Relaunch with Codex's bundled artifact runtime when plain Python is lean."""
-    if _dependency_ready():
+    problem = _runtime_problem()
+    if problem is None:
         return
+    reason, install_hint = problem
     if os.environ.get("FBAR_DEMO_RUNTIME_BOOTSTRAPPED") == "1":
-        raise DemoError("The selected Python runtime is missing reportlab, pdfplumber, or Pillow.")
+        raise DemoError(install_hint)
 
     candidates = [
         Path.home()
@@ -82,15 +163,22 @@ def _bootstrap_runtime() -> None:
             continue
         environment = dict(os.environ)
         environment["FBAR_DEMO_RUNTIME_BOOTSTRAPPED"] = "1"
+        print(
+            f"note: {reason} in {sys.executable}; "
+            f"relaunching with the Codex bundled Python at {candidate}",
+            file=sys.stderr,
+            flush=True,
+        )
         os.execve(str(candidate), [str(candidate), str(Path(__file__).resolve()), *sys.argv[1:]], environment)
 
-    raise DemoError(
-        "This demo needs reportlab, pdfplumber, and Pillow. Install those packages or run it with the "
-        "Codex bundled artifact Python runtime."
-    )
+    raise DemoError(install_hint)
 
 
-_bootstrap_runtime()
+try:
+    _bootstrap_runtime()
+except DemoError as _dependency_error:
+    print(f"FAIL: {_dependency_error}", file=sys.stderr)
+    raise SystemExit(2) from None
 
 from PIL import Image, ImageDraw, ImageFont  # noqa: E402
 from reportlab.lib import colors  # noqa: E402
@@ -249,17 +337,13 @@ def validate_demo_contract(manifest: dict[str, Any], label: str) -> None:
     )
 
 
-def clean_known_outputs(artifact_root: Path, media_root: Path, *, clean_media: bool) -> None:
-    for path in (artifact_root / "happy-path", artifact_root / "refusal-path"):
+def clean_known_outputs(layout: DemoLayout) -> None:
+    for path in (layout.artifact_root / "happy-path", layout.artifact_root / "refusal-path"):
         if path.exists():
             shutil.rmtree(path)
-    paths = [
-        DEMO_ROOT / "demo-run.txt",
-        DEMO_ROOT / "demo-manifest.json",
-        DEMO_ROOT / CHECKSUM_ASSET,
-    ]
-    if clean_media:
-        paths.extend(media_root / name for name in (
+    paths = [layout.transcript_path, layout.manifest_path, layout.checksum_path]
+    if layout.media_root is not None:
+        paths.extend(layout.media_root / name for name in (
             SUMMARY_PDF_ASSET,
             SUMMARY_PNG_ASSET,
             FX_PNG_ASSET,
@@ -322,16 +406,16 @@ def make_statement_pdf(path: Path, quarter: str, start: str, end: str, rows: Seq
     document.save()
 
 
-def make_statement_fixtures() -> list[Path]:
-    FIXTURE_ROOT.mkdir(parents=True, exist_ok=True)
+def make_statement_fixtures(fixture_root: Path) -> list[Path]:
+    fixture_root.mkdir(parents=True, exist_ok=True)
     expected_names = {f"fictional-orbit-{quarter}.pdf" for quarter, _start, _end, _rows in QUARTERS}
-    for existing in FIXTURE_ROOT.glob("*.pdf"):
+    for existing in fixture_root.glob("*.pdf"):
         if existing.name not in expected_names:
             existing.unlink()
 
     paths: list[Path] = []
     for quarter, start, end, rows in QUARTERS:
-        path = FIXTURE_ROOT / f"fictional-orbit-{quarter}.pdf"
+        path = fixture_root / f"fictional-orbit-{quarter}.pdf"
         make_statement_pdf(path, quarter, start, end, rows)
         paths.append(path)
     return paths
@@ -429,10 +513,16 @@ def find_maximum_native(account_data: dict[str, Any]) -> tuple[str, Decimal]:
     return date, Decimal(str(row.get("native_balance")))
 
 
+POPPLER_HINT = (
+    "Rendering the PDF screenshots needs Poppler's pdftoppm "
+    "(macOS: brew install poppler; Debian/Ubuntu: sudo apt install poppler-utils)."
+)
+
+
 def render_first_page(pdf_path: Path, output_path: Path, raw_transcript: list[str]) -> None:
     executable = shutil.which("pdftoppm")
     if not executable:
-        raise DemoError("pdftoppm is required to render the committed PDF screenshots.")
+        raise DemoError(POPPLER_HINT)
     output_path.parent.mkdir(parents=True, exist_ok=True)
     prefix = output_path.with_suffix("")
     environment = dict(os.environ)
@@ -541,6 +631,15 @@ def write_checksums(paths: Iterable[Path], destinations: Sequence[Path]) -> None
         destination.write_text(content, encoding="utf-8")
 
 
+# Matches this checkout's path, but not the start of a longer sibling path such
+# as "<checkout>-demo-out".
+_REPO_PREFIX_PATTERN = re.compile(re.escape(str(REPO_ROOT.resolve())) + r"(?![\w.-])")
+
+
+def replace_repo_prefix(text: str) -> str:
+    return _REPO_PREFIX_PATTERN.sub(PUBLISHED_REPO_PREFIX, text)
+
+
 def replace_text_values(paths: Iterable[Path], replacements: dict[str, str]) -> None:
     for path in paths:
         if not path.is_file():
@@ -572,7 +671,11 @@ def sanitize_published_text_artifacts(
         if path.is_file() and path.suffix.lower() in {".json", ".csv", ".md", ".txt"}
     ]
     old_preflight_hashes = {preflight: sha256_file(preflight) for preflight, _handoff in preflight_pairs}
-    replace_text_values(text_paths, {str(REPO_ROOT.resolve()): PUBLISHED_REPO_PREFIX})
+    for path in text_paths:
+        text = path.read_text(encoding="utf-8")
+        updated = replace_repo_prefix(text)
+        if updated != text:
+            path.write_text(updated, encoding="utf-8")
 
     hash_replacements = {
         old_hash: sha256_file(preflight)
@@ -595,15 +698,22 @@ def sanitize_published_text_artifacts(
         )
 
 
-def run_demo(artifact_root: Path, media_root: Path, *, skip_media: bool) -> None:
+def run_demo(layout: DemoLayout) -> None:
     raw_transcript: list[str] = []
     console_lines: list[str] = []
+    artifact_root = layout.artifact_root
+    media_root = layout.media_root
 
     def emit(line: str) -> None:
         print(line, flush=True)
         console_lines.append(line)
 
-    clean_known_outputs(artifact_root, media_root, clean_media=not skip_media)
+    # Check before deleting anything, so a missing tool cannot leave a
+    # half-written folder behind.
+    if media_root is not None and not shutil.which("pdftoppm"):
+        raise DemoError(f"{POPPLER_HINT} Nothing was written.")
+
+    clean_known_outputs(layout)
     happy = artifact_root / "happy-path"
     refusal = artifact_root / "refusal-path"
     happy.mkdir(parents=True, exist_ok=True)
@@ -612,7 +722,7 @@ def run_demo(artifact_root: Path, media_root: Path, *, skip_media: bool) -> None
     emit("$ examples/fbar-proof-demo/run_demo.py")
     emit("SYNTHETIC FBAR PROOF DEMO - no real people, accounts, or institutions")
 
-    statements = make_statement_fixtures()
+    statements = make_statement_fixtures(layout.fixture_root)
     require(len(statements) == 4 and all(path.stat().st_size > 0 for path in statements), "Statement generation failed.")
     emit("[1/9] Generated 4 deterministic quarterly statement PDFs")
 
@@ -1013,12 +1123,17 @@ def run_demo(artifact_root: Path, media_root: Path, *, skip_media: bool) -> None
             "postflight_binds_published_bytes": True,
         },
     }
-    manifest_path = DEMO_ROOT / "demo-manifest.json"
+    manifest_path = layout.manifest_path
     write_json(manifest_path, manifest)
-    transcript_path = DEMO_ROOT / "demo-run.txt"
+    transcript_path = layout.transcript_path
+
+    if media_root is not None:
+        pass_line = "[9/9] PASS - portable postflight, JSON, CSV, PDF, media, and checksums retained"
+    else:
+        pass_line = "[9/9] PASS - portable postflight, JSON, CSV, PDF, and checksums retained (media not rendered)"
 
     media_paths: list[Path] = []
-    if not skip_media:
+    if media_root is not None:
         media_root.mkdir(parents=True, exist_ok=True)
         summary_pdf_asset = media_root / SUMMARY_PDF_ASSET
         shutil.copy2(summary_pdf, summary_pdf_asset)
@@ -1029,7 +1144,7 @@ def run_demo(artifact_root: Path, media_root: Path, *, skip_media: bool) -> None
         terminal_gif = media_root / TERMINAL_GIF_ASSET
         recording_lines = [
             *console_lines,
-            "[9/9] PASS - portable postflight, JSON, CSV, PDF, media, and checksums retained",
+            pass_line,
             f"      {repo_relative(summary_pdf)}",
             f"      {repo_relative(terminal_gif)} (36 seconds)",
         ]
@@ -1039,13 +1154,13 @@ def run_demo(artifact_root: Path, media_root: Path, *, skip_media: bool) -> None
 
     final_console_lines = [
         *console_lines,
-        "[9/9] PASS - portable postflight, JSON, CSV, PDF, media, and checksums retained",
+        pass_line,
         f"      {repo_relative(summary_pdf)}",
     ]
-    if not skip_media:
+    if media_root is not None:
         final_console_lines.append(f"      {repo_relative(media_root / TERMINAL_GIF_ASSET)} (36 seconds)")
     published_transcript = [
-        line.replace(str(REPO_ROOT.resolve()), PUBLISHED_REPO_PREFIX).replace(str(Path(sys.executable).resolve()), "python3")
+        replace_repo_prefix(line).replace(str(Path(sys.executable).resolve()), "python3")
         for line in raw_transcript
     ]
     transcript_path.write_text(
@@ -1055,36 +1170,54 @@ def run_demo(artifact_root: Path, media_root: Path, *, skip_media: bool) -> None
 
     checksum_inputs = [
         *statements,
-        *(path for path in artifact_root.rglob("*") if path.is_file()),
+        *(path for folder in (happy, refusal) for path in folder.rglob("*") if path.is_file()),
         manifest_path,
         transcript_path,
         *media_paths,
     ]
-    checksum_destinations = [DEMO_ROOT / CHECKSUM_ASSET]
-    if not skip_media:
+    checksum_destinations = [layout.checksum_path]
+    if layout.committed and media_root is not None:
         checksum_destinations.append(media_root / CHECKSUM_ASSET)
     write_checksums(checksum_inputs, checksum_destinations)
 
-    emit("[9/9] PASS - portable postflight, JSON, CSV, PDF, media, and checksums retained")
+    emit(pass_line)
     emit(f"      {repo_relative(summary_pdf)}")
-    if not skip_media:
+    if media_root is not None:
         emit(f"      {repo_relative(media_root / TERMINAL_GIF_ASSET)} (36 seconds)")
+
+    # Plain-language closing notes. They are printed only, never written to the
+    # transcript or the recording.
+    maximum_usd = Decimal(str(daily.get("max_combined_usd_value")))
+    print()
+    print("What this shows")
+    print(
+        f"  All four statements: the highest combined balance was {maximum_usd:,.2f} USD "
+        f"on {daily.get('max_combined_date')}, so the answer to \"over $10,000?\" is NO."
+    )
+    print("  Q2 statement removed: the kit refuses to answer instead of guessing.")
+    print("Open first")
+    print(f"  {repo_relative(summary_pdf)}")
+    print(f"  {repo_relative(refusal_record)}")
+    if layout.committed:
+        print("The committed sample packet and README media were regenerated; review `git diff` before committing.")
+        print("The plugin bundle copies two of those images. Refresh it with: python3 -B scripts/sync-plugin-bundles.py")
+    elif layout.run_root == DEFAULT_OUTPUT_ROOT:
+        print(f"All output is in {repo_relative(layout.run_root)}, which git ignores. No tracked file was changed.")
+    else:
+        print(f"All output is in {repo_relative(layout.run_root)}.")
+        if media_root is None:
+            print("Screenshots and the terminal GIF were not rendered; pass --media to render them (needs Poppler).")
 
 
 def run_ephemeral_check() -> None:
     """Execute both demo paths in scratch space without rewriting samples."""
     with tempfile.TemporaryDirectory(prefix="fbar-proof-demo-check-") as scratch_text:
         scratch = Path(scratch_text)
-        runner = scratch / "run_demo.py"
-        shutil.copy2(Path(__file__).resolve(), runner)
-        environment = dict(os.environ)
-        environment["FBAR_DEMO_REPO_ROOT"] = str(REPO_ROOT)
         process = subprocess.run(
-            [sys.executable, str(runner), "--skip-media"],
+            [sys.executable, str(Path(__file__).resolve()), "--out", str(scratch)],
             cwd=REPO_ROOT,
             capture_output=True,
             text=True,
-            env=environment,
             timeout=180,
         )
         if process.returncode != 0:
@@ -1121,28 +1254,48 @@ def run_ephemeral_check() -> None:
 def parse_args(argv: Sequence[str]) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
-        "--artifact-root",
+        "--out",
         type=Path,
-        default=DEFAULT_ARTIFACT_ROOT,
-        help="Artifact output root (default: examples/fbar-proof-demo/artifacts).",
+        default=None,
+        help="Output folder for this run (default: work/fbar-proof-demo, which is git-ignored).",
     )
     parser.add_argument(
-        "--media-root",
-        type=Path,
-        default=DEFAULT_MEDIA_ROOT,
-        help="Rendered public media root (default: docs/assets/demo).",
-    )
-    parser.add_argument(
-        "--skip-media",
+        "--media",
         action="store_true",
-        help="Skip PDF screenshots and the 36-second terminal GIF; core proof artifacts still run.",
+        help="Also render PDF screenshots and the 36-second terminal GIF into <out>/media. "
+        "Needs Poppler's pdftoppm.",
+    )
+    parser.add_argument(
+        "--update-committed",
+        action="store_true",
+        help="Maintainers only: regenerate the tracked sample packet in examples/fbar-proof-demo "
+        "and the README media in docs/assets/demo. Needs Poppler's pdftoppm.",
     )
     parser.add_argument(
         "--check",
         action="store_true",
-        help="Run both paths in scratch space without rewriting committed samples.",
+        help="Run both paths in a temporary folder and recheck the committed samples. Changes no files.",
     )
-    return parser.parse_args(argv)
+    # Media used to be on by default. Accepted so older commands keep working.
+    parser.add_argument("--skip-media", action="store_true", help=argparse.SUPPRESS)
+    args = parser.parse_args(argv)
+    if args.check and (args.out is not None or args.media or args.update_committed or args.skip_media):
+        parser.error("--check runs on its own; it cannot be combined with other options.")
+    if args.update_committed and args.out is not None:
+        parser.error("--update-committed writes to the tracked sample folders and cannot be combined with --out.")
+    if args.skip_media and (args.media or args.update_committed):
+        parser.error("--skip-media cannot be combined with --media or --update-committed.")
+    if args.out is None:
+        args.out = DEFAULT_OUTPUT_ROOT
+    else:
+        args.out = args.out.resolve()
+        for protected in (DEMO_ROOT, COMMITTED_MEDIA_ROOT):
+            if args.out == protected or protected in args.out.parents:
+                parser.error(
+                    f"--out cannot point inside {repo_relative(protected)}, which holds the tracked samples. "
+                    "Use --update-committed to regenerate them."
+                )
+    return args
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -1151,7 +1304,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         if args.check:
             run_ephemeral_check()
         else:
-            run_demo(args.artifact_root.resolve(), args.media_root.resolve(), skip_media=args.skip_media)
+            layout = committed_layout() if args.update_committed else scratch_layout(args.out, media=args.media)
+            run_demo(layout)
     except subprocess.TimeoutExpired:
         print("FAIL: ephemeral demo check exceeded 180 seconds", file=sys.stderr)
         return 1

@@ -1,11 +1,15 @@
 ---
 name: statement-intake-preflight
-description: Preflight machine-readable bank statements and account certificates before FBAR or interest workflows. Use for shared text, scope, account, institution, currency, statement-period/date-role checks, certificate metadata, review gates, and source-bound downstream handoffs.
+description: Step 1 of the FBAR $10,000 check (fbar-threshold-check), and the first step before statements-to-interest. Use when foreign bank statement PDFs or account certificates need checking before anything is calculated from them. Checks that the PDFs have readable text, cover the whole year with no missing months, and belong to one account, one bank and one currency, then lists anything the user must confirm. Writes the handoff file the next step requires. Does not calculate balances, interest or exchange rates.
 ---
 
 # Statement Intake Preflight
 
 Preflight one bank statement set before a downstream statement workflow. Produce a review JSON and CSV that `fbar-threshold-check` and `statements-to-interest` can consume; do not extract interest totals, build FBAR daily ledgers, choose FX rates, prepare forms, or give tax/legal advice.
+
+## Where This Skill Sits
+
+This is step 1 of the FBAR check, whose entry point is `fbar-threshold-check`, and step 1 before `statements-to-interest`. If the user asked an FBAR question and you opened this skill first, read the `fbar-threshold-check` skill once for the order of steps, then use the commands below. This skill's work ends when the ready or reviewed handoff JSON is written. The command that consumes that JSON is in the downstream skill's own SKILL.md, not here.
 
 ## Required Workflow
 
@@ -21,7 +25,7 @@ python3 -B "<package-root>/scripts/statement_intake_preflight.py" preflight \
   --out work/statement-preflight.json
 ```
 
-Use `--scope one-account` before `fbar-threshold-check`. FBAR adds `--require-institution` so its one-account handoff also proves issuer evidence or requires a typed reviewed confirmation. Use `--scope one-institution` before `statements-to-interest`.
+Before `fbar-threshold-check`, use `--scope one-account --require-institution`: the FBAR handoff must also prove which institution issued the statements, or carry a typed reviewed confirmation. Before `statements-to-interest`, use `--scope one-institution`.
 
 The command writes:
 
@@ -46,24 +50,7 @@ python3 -B "<package-root>/scripts/statement_intake_preflight.py" review-handoff
 
 Repeat `--accept-gate` for every code shown in `review_gates`. Add resolution flags only when the corresponding gate requires them: `--confirm-period-year PERIOD_ID=TAX_YEAR`, `--confirm-currency ISO`, `--confirm-one-account`, `--confirm-institution "Name"`, `--confirm-statement-year TAX_YEAR` with any `--classify-contextual-year PRIOR_YEAR`, `--confirm-generated-on-date YYYY-MM-DD`, or `--confirm-certificate-issued-date YYYY-MM-DD`. An optional `--confirm-account-migrated-or-reissued-on YYYY-MM-DD` must exactly match the confirmed certificate date and include a specific `--migration-note`; it stays `user-confirmed-unverified`. For one continuous leading gap, use either exact `--confirm-account-opened-on YYYY-MM-DD` or month-resolution `--confirm-account-opened-month YYYY-MM`, never both. The exact date must equal the first source-supported period start; the month must match that period's month. Neither form edits raw coverage or excuses an internal/trailing gap. Never create a handoff for a structural `stop` gate or use reviewer input to override conflicting source evidence.
 
-```bash
-python3 -B "<fbar-root>/scripts/fbar_threshold_check.py" extract-account \
-  --pdf statement-01.pdf statement-02.pdf \
-  --tax-year 2025 \
-  --preflight-json work/statement-preflight.json \
-  --out work/account-1.json
-```
-
-For a reviewed handoff, replace `work/statement-preflight.json` with `work/statement-preflight-reviewed.json`.
-
-```bash
-python3 -B "<interest-root>/scripts/statements_to_interest.py" extract \
-  --pdf statement-01.pdf statement-02.pdf \
-  --tax-year 2025 \
-  --institution "Example Bank" \
-  --preflight-json work/statement-preflight.json \
-  --out work/interest-analysis.json
-```
+Then hand the JSON to the downstream skill through its `--preflight-json` option: `extract-account` in `fbar-threshold-check`, or `extract` in `statements-to-interest`. Each skill's SKILL.md has the exact command. Pass `work/statement-preflight.json` when it is ready as written, or `work/statement-preflight-reviewed.json` after a reviewed handoff.
 
 FBAR extraction rejects absent, raw review-required, stale, mismatched, or incomplete handoffs. Both downstream skills retain schema 1.2 compatibility and validate schema 1.3 source bindings, exact interval provenance, metadata-date resolutions, account-opening resolution, accepted gates, and ordered PDF fingerprints. Preflight warnings and gate resolutions remain visible downstream; domain-specific parsers still own balance or interest evidence.
 
@@ -88,7 +75,6 @@ python3 -B "<package-root>/scripts/statement_intake_preflight.py" dependency-che
 python3 -B "<package-root>/scripts/statement_intake_preflight.py" self-test
 python3 -B "<package-root>/scripts/statement_intake_preflight.py" smoke-test
 python3 -B "<package-root>/tests/run_pressure_suite.py"  # real-PDF adversarial corpus; skips without reportlab
-python3 -S skill-forge/scripts/inspect_skill_package.py "<package-root>" --json --strict
 claude plugin validate --strict "<package-root>"  # when Claude tooling is available
 ```
 

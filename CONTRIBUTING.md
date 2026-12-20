@@ -13,25 +13,22 @@ Never post, attach, commit, or link raw statements or real financial, tax, ident
 
 ## Set up the repository
 
-Clone with the linked package initialized:
+Clone the repository and turn on its hooks:
 
 ```bash
-git clone --recurse-submodules https://github.com/zztimur/skills-to-pay-the-bills.git
+git clone https://github.com/zztimur/skills-to-pay-the-bills.git
 cd skills-to-pay-the-bills
 git config core.hooksPath .githooks
 ```
 
-If you already cloned the repository, run:
+Use Python 3.11, 3.12 or 3.13 in a virtual environment. The full release gate
+needs the PDF packages in `requirements.txt` and the pinned official Agent
+Skills reference validator:
 
 ```bash
-git submodule update --init --recursive
-```
-
-Use a supported Python 3.11–3.13 environment. The full release gate needs PDF
-dependencies and the pinned official Agent Skills reference validator:
-
-```bash
-python3 -m pip install pdfplumber reportlab pypdf pillow \
+python3 -m venv .venv
+. .venv/bin/activate
+python3 -m pip install -r requirements.txt \
   'git+https://github.com/agentskills/agentskills.git@38a2ff82958afee88dadf4831509e6f7e9d8ef4e#subdirectory=skills-ref'
 ```
 
@@ -45,10 +42,11 @@ python3 -m pip install pdfplumber reportlab pypdf pillow \
 
 ## Validate it
 
-Run the changed package's own self-test or regression entrypoint and inspect it strictly:
+Run the changed package's own self-test or regression entrypoint, then validate
+the package against the Agent Skills specification:
 
 ```bash
-python3 -S skill-forge/scripts/inspect_skill_package.py <skill-folder> --json --strict
+skills-ref validate <skill-folder>
 ```
 
 For a full repository check, use:

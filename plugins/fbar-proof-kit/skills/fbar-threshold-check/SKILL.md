@@ -1,11 +1,21 @@
 ---
 name: fbar-threshold-check
-description: Check the $10,000 FBAR threshold from foreign account statements or reviewed account attestations. Use for reviewed preflight handoffs, extracted or reconstructed daily ledgers, certificate/maximum evidence, interval-aware multi-account aggregation, year-end FX conversion, and postflight verification.
+description: Use when someone asks "do I need to file an FBAR?" or "did my foreign bank accounts go over $10,000?". Checks the FBAR (FinCEN Form 114) $10,000 threshold for one calendar year from the person's own foreign bank statement PDFs (with selectable text, not scans) or from balances they attest to. Builds a day-by-day balance for each account, converts it to US dollars at the Treasury year-end rate, and answers yes, no, a lower and upper answer when a maximum has no date, or not enough records, with a PDF, CSV and JSON packet a tax preparer can check. Entry point of a three-step check that runs statement-intake-preflight first, then this skill, with get-year-end-fx-rate for accounts not held in US dollars. Answers the threshold question only and does not decide who must file, prepare or file the form, or give tax or legal advice.
 ---
 
 # FBAR Threshold Check
 
 Build account-by-account FBAR threshold evidence for one calendar year. Produce support artifacts and a yes/no threshold result; do not prepare FinCEN Form 114, file anything, or provide legal/tax advice.
+
+## The Three Steps
+
+This skill is the entry point of the FBAR check. For each account, work in this order:
+
+1. `statement-intake-preflight` checks the statement PDFs, reports the account's currency, and writes the handoff JSON this skill requires. Its SKILL.md lists every `review-handoff` resolution flag.
+2. This skill extracts the day-by-day ledger with `extract-account` and stops for the user's review.
+3. For an account not held in US dollars, `get-year-end-fx-rate` writes the year-end rate `workpaper.json`. This skill then finishes with `confirm-account`, `aggregate` and `verify-packet`.
+
+Every command after the handoff JSON is in this file.
 
 ## Required Workflow
 
@@ -149,12 +159,11 @@ If it reports `pdfplumber missing` in Codex Desktop, call `load_workspace_depend
 
 ## Maintainer Checks
 
-After changing this skill (not needed for normal use), run `self-test` plus the repo gatekeeper:
+After changing this skill (not needed for normal use), run `self-test` and the regression suite:
 
 ```bash
 python3 -B "<package-root>/scripts/fbar_threshold_check.py" self-test
 python3 -B "<package-root>/tests/run_postmortem_regressions.py"
-python3 -S skill-forge/scripts/inspect_skill_package.py "<package-root>" --json --strict
 claude plugin validate --strict "<package-root>"  # when Claude tooling is available
 ```
 

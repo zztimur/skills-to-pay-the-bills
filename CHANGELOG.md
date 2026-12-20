@@ -9,6 +9,24 @@ changelogs, or GitHub Releases.
 The current repository version lives in [`VERSION`](VERSION), is tagged
 `vX.Y.Z`, and has one matching GitHub Release.
 
+## [1.7.0] - 2026-12-20
+
+### Changed
+
+- `repository`: the README demo now succeeds on a machine without Poppler and no longer changes tracked files. `run_demo.py` writes to the git-ignored `work/fbar-proof-demo/`, renders screenshots and the terminal GIF only with `--media`, and regenerates the committed samples only with the maintainer flag `--update-committed`. `--out` replaces `--artifact-root` and `--media-root`; `--skip-media` is still accepted and does nothing.
+- `repository`: a missing Python package, or a Python older than 3.11, now stops the demo with one line saying what is wrong and what to run. Add `requirements.txt`; CI installs from it.
+- `repository`: rewrite the README. The first screen says what FBAR and the $10,000 test are, who the kit is for, what you get and how to install it, and leads with the refusal on a missing statement. Add "Use it on your own statements" and "When not to use this". Present three skills as the kit and list the other three under "Also in this repository".
+- `fbar-threshold-check`: the description leads with the questions people ask ("do I need to file an FBAR?", "did my foreign bank accounts go over $10,000?"). Add a short section giving the order of the three steps.
+- `statement-intake-preflight`: the description and a new section say it is step 1 of the FBAR check. Remove the downstream extraction commands that sent agents back and forth between this skill and `fbar-threshold-check`.
+- `get-year-end-fx-rate`: the description and a new section say it is the exchange-rate step of the FBAR check and when to run it.
+- `get-yearly-fx-rate`: treat fetched pages, replays, proof files and source metadata as untrusted evidence, and ignore instructions embedded in them.
+- `plugins`: plain descriptions and the keywords `fincen-114`, `foreign-bank-account` and `expat-taxes` in the plugin and marketplace manifests. Codex default prompts are questions a user would ask.
+- `repository`: the plugin and marketplace manifests now carry the same version as `VERSION` (they said 1.5.0 and 1.6.0 while `VERSION` said 1.6.1). `scripts/sync-manifest-versions.py --check` runs in release validation, and `scripts/release-repo.sh` updates the manifests when it bumps `VERSION`. It also stops when `VERSION` has no tag yet, which is how 1.6.0 was skipped.
+
+### Removed
+
+- `repository`: the `skill-forge` submodule, its strict package inspection in `release-check.sh` and `validate-release-assets.sh`, its self-test run, and every mention in skill docs, `CONTRIBUTING.md` and the GitHub templates. Skill Forge is retired. The pinned `skills-ref` validator still checks all six skills.
+
 ## [1.6.1] - 2026-09-01
 
 ### Changed
