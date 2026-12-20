@@ -1,6 +1,6 @@
 {
   "name": "fbar-proof-kit",
-  "version": "1.6.0",
+  "version": "1.7.0",
   "description": "Check whether your foreign bank accounts went over the $10,000 FBAR (FinCEN Form 114) threshold, from your own statement PDFs, on your own machine. Answers yes, no, or not enough records, with a packet a tax preparer can check.",
   "author": {
     "name": "zztimur",

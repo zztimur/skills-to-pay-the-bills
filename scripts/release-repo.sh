@@ -8,8 +8,9 @@ Usage: scripts/release-repo.sh [--dry-run] [patch|minor|major]
 
 Prepare and publish one repository-wide release. This is the only command that
 updates root VERSION, writes a CHANGELOG.md entry, creates a vX.Y.Z tag, and
-pushes a release commit and tag to origin/main. Individual skill manifests are
-package metadata, not independent releases.
+pushes a release commit and tag to origin/main. It also writes the new version
+into the plugin and marketplace manifests. The per-skill manifests inside each
+skill folder are package metadata, not independent releases.
 
 The default bump is patch. Use --dry-run to print the generated changelog entry
 and run all checks without modifying files, committing, tagging, or pushing.
@@ -91,6 +92,22 @@ if ! printf '%s\n' "$current_version" | awk -F. '
     { exit 0 }
 '; then
     echo "release-repo: VERSION must be a numeric X.Y.Z value" >&2
+    exit 1
+fi
+
+# A version prepared by hand in a pull request (VERSION, CHANGELOG.md and the
+# manifests already updated) has no tag yet. Bumping again would skip it, which
+# is how 1.6.0 ended up without a tag. Stop and say how to publish it.
+if [ -n "$(git tag -l 'v[0-9]*')" ] && ! git rev-parse --verify --quiet "refs/tags/v$current_version" >/dev/null; then
+    cat >&2 <<EOF
+release-repo: VERSION is $current_version, but there is no v$current_version tag.
+That version was prepared by hand and has not been published. To publish it as
+written, run the checks and push a tag from main:
+  bash scripts/release-check.sh
+  git tag -a v$current_version -m "Release v$current_version"
+  git push origin main refs/tags/v$current_version
+The release workflow validates the tag and creates the GitHub Release.
+EOF
     exit 1
 fi
 
@@ -191,6 +208,7 @@ if [ "$dry_run" -eq 1 ]; then
 fi
 
 printf '%s\n' "$next_version" > VERSION
+python3 scripts/sync-manifest-versions.py
 awk -v notes_file="$notes_file" '
     !inserted && /^## \[/ {
         while ((getline line < notes_file) > 0) print line
@@ -208,7 +226,10 @@ bash scripts/release-validate.sh --version "$next_version"
 echo "-- Running release checks --"
 bash scripts/release-check.sh
 
-git add VERSION CHANGELOG.md
+git add VERSION CHANGELOG.md \
+    .claude-plugin/marketplace.json \
+    plugins/fbar-proof-kit/.claude-plugin/plugin.json \
+    plugins/fbar-proof-kit/.codex-plugin/plugin.json
 git commit -m "chore(release): $tag"
 git tag -a "$tag" -m "Release $tag"
 bash scripts/release-validate.sh --tag "$tag"
