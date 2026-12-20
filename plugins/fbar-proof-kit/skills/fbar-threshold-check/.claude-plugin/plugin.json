@@ -1,6 +1,6 @@
 {
   "name": "fbar-threshold-check",
-  "description": "Client-agnostic FBAR evidence builder with reviewed preflight handoffs and daily/max-value support views.",
+  "description": "Checks whether foreign bank accounts went over the $10,000 FBAR (FinCEN Form 114) threshold, from the user's own statements. Entry point of the three-step FBAR check.",
   "version": "1.9.0",
   "dependencies": [
     {

@@ -1,4 +1,4 @@
 interface:
   display_name: "Statement Intake Preflight"
-  short_description: "Preflight statements and certificate evidence"
-  default_prompt: "Use $statement-intake-preflight to preflight these statement or certificate PDFs for one tax year, preserve date roles and source bindings, and identify every downstream review gate."
+  short_description: "Step 1 of the FBAR check: verify statement PDFs"
+  default_prompt: "Use $statement-intake-preflight to check these statement PDFs for one tax year before the FBAR threshold check: readable text, full-year coverage, one account, one bank, one currency, and anything I need to confirm."

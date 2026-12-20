@@ -1,5 +1,5 @@
 ---
-description: Preflight one statement PDF set before FBAR or interest extraction
+description: Step 1 of the FBAR check. Verify one set of statement PDFs before anything is calculated from them
 argument-hint: "<tax-year> <one-account|one-institution> <statement PDF paths...>"
 ---
 

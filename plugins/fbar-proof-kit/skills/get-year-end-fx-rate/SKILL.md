@@ -1,11 +1,15 @@
 ---
 name: get-year-end-fx-rate
-description: Find and cite a Treasury/Fiscal Data or verified manual year-end USD FX rate with FBAR-style proof. Use for FBAR/foreign account year-end conversion, not yearly-average tax workflows.
+description: The exchange-rate step of the FBAR $10,000 check (fbar-threshold-check). Use when a foreign account balance must be converted to US dollars for FBAR, or someone asks "what exchange rate do I use for FBAR?". Looks up the Treasury Reporting Rates of Exchange year-end rate for one currency and year on Fiscal Data, or records a verified year-end rate the user supplies, and keeps the source response and a PDF workpaper as proof. Run it once statement-intake-preflight has shown which currency the account is in. Not for the yearly-average rates used on income tax returns, which belong to get-yearly-fx-rate.
 ---
 
 # Get Year-End FX Rate
 
 Find one year-end USD exchange rate, cite the source, and retain a proof workpaper. Return support documentation for FBAR-style conversion, not legal advice and not an official determination.
+
+## Where This Skill Sits
+
+This is the exchange-rate step of the FBAR check, whose entry point is `fbar-threshold-check`. Run it after `statement-intake-preflight` has reported the account's currency. `fbar-threshold-check` needs the `workpaper.json` this skill writes: pass its path to `confirm-account --fx-workpaper-json`. An account held in US dollars skips this step. The skill also works alone when someone only wants a year-end rate.
 
 ## Required Workflow
 
