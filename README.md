@@ -115,26 +115,35 @@ policy; use only synthetic data while evaluating an unverified host.
 
 ## Run the demo
 
-From a clone of this repository:
+You need git and Python 3.11, 3.12 or 3.13. Nothing else.
 
 ```bash
-git submodule update --init --recursive
-python3 -m pip install pdfplumber reportlab pillow
+git clone https://github.com/zztimur/skills-to-pay-the-bills.git
+cd skills-to-pay-the-bills
+python3 -m venv .venv
+. .venv/bin/activate
+python3 -m pip install -r requirements.txt
 examples/fbar-proof-demo/run_demo.py
 ```
 
-The run produces:
+The run takes a few seconds, makes no network request, and ends with
+`[9/9] PASS`. Everything it writes goes to `work/fbar-proof-demo/`, which git
+ignores, so your checkout stays clean. Open these two files first:
 
-- four conspicuously synthetic, machine-readable quarterly statement PDFs;
-- preflight JSON/CSV and a source-bound reviewed handoff;
-- a 365-row account ledger plus explicit review record;
-- a frozen Treasury/Fiscal Data response and year-end FX workpaper;
-- final threshold JSON, CSV, PDF, and portable postflight verification;
-- a missing-quarter refusal record, transcript, and SHA-256 manifest.
+- `work/fbar-proof-demo/artifacts/happy-path/fbar-2025-summary.pdf`: the
+  answer for a complete year of statements.
+- `work/fbar-proof-demo/artifacts/refusal-path/refusal.json`: the refusal when
+  one quarter is missing.
 
-Read the [demo guide](examples/fbar-proof-demo/README.md), inspect the
-[retained artifacts](examples/fbar-proof-demo/artifacts/), or run the CI-safe
-scratch check:
+The run also writes the four invented statement PDFs, the preflight and review
+records, the 365-day ledger, the retained Treasury rate workpaper, a transcript
+and a SHA-256 manifest. The [demo guide](examples/fbar-proof-demo/README.md)
+explains each one, and the same packet is committed under
+[`examples/fbar-proof-demo/artifacts/`](examples/fbar-proof-demo/artifacts/) if
+you would rather read than run.
+
+To confirm that the current code still reproduces the committed samples,
+without writing any files:
 
 ```bash
 examples/fbar-proof-demo/run_demo.py --check

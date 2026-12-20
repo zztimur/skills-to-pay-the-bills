@@ -12,7 +12,7 @@ export PYTHONDONTWRITEBYTECODE=1
 bash scripts/clean-python-caches.sh
 
 if ! python3 -c 'import pdfplumber, pypdf, reportlab; from PIL import Image' >/dev/null 2>&1; then
-  echo "release-check: demo and PDF integration require pdfplumber, pypdf, reportlab, and Pillow in the active python3 runtime." >&2
+  echo "release-check: the active python3 is missing pdfplumber, pypdf, reportlab or Pillow. Install them with: python3 -m pip install -r requirements.txt" >&2
   exit 2
 fi
 

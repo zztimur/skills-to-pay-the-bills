@@ -1,0 +1,12 @@
+# Python packages for the demo and for the skills' PDF steps.
+# Works with Python 3.11, 3.12 and 3.13. Install into a virtual environment:
+#
+#   python3 -m venv .venv
+#   . .venv/bin/activate
+#   python3 -m pip install -r requirements.txt
+#
+# Versions are not pinned. CI installs the latest release of each on every run.
+pdfplumber  # reads the text layer of statement PDFs
+reportlab   # writes PDF workpapers and the demo's synthetic statements
+pillow      # draws the demo's terminal recording
+pypdf       # PDF checks in statements-to-interest and in the test suites
