@@ -88,7 +88,6 @@ python3 -B "<package-root>/scripts/statement_intake_preflight.py" dependency-che
 python3 -B "<package-root>/scripts/statement_intake_preflight.py" self-test
 python3 -B "<package-root>/scripts/statement_intake_preflight.py" smoke-test
 python3 -B "<package-root>/tests/run_pressure_suite.py"  # real-PDF adversarial corpus; skips without reportlab
-python3 -S skill-forge/scripts/inspect_skill_package.py "<package-root>" --json --strict
 claude plugin validate --strict "<package-root>"  # when Claude tooling is available
 ```
 

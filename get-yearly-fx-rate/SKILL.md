@@ -119,10 +119,9 @@ After changing this skill, run:
 ```bash
 python3 "<package-root>/scripts/get_yearly_fx_rate.py" self-test
 python3 "<package-root>/scripts/get_yearly_fx_rate.py" map-check
-python3 -S skill-forge/scripts/inspect_skill_package.py "<package-root>" --json --strict
 ```
 
-If the Anthropic skill-creator `quick_validate.py` is installed, also run it against `<package-root>`; otherwise the strict inspector above and `claude plugin validate` below are the release gate.
+If the Anthropic skill-creator `quick_validate.py` is installed, also run it against `<package-root>`.
 
 If Claude tooling is available, also run:
 

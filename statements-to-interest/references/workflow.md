@@ -380,13 +380,8 @@ To verify the published-yearly-average FX dependency is discoverable:
 python "<package-root>/scripts/statements_to_interest.py" dependency-check
 ```
 
-Before shipping or reinstalling the skill, validate the package:
-
-```bash
-python -S /path/to/skill-forge/scripts/inspect_skill_package.py "<package-root>" --json --strict
-```
-
-If Claude plugin compatibility matters, also run:
+Before shipping or reinstalling the skill, run its `self-test` and `smoke-test`
+subcommands. If Claude plugin compatibility matters, also run:
 
 ```bash
 claude plugin validate --strict "<package-root>"

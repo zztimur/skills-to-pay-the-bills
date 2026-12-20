@@ -200,10 +200,6 @@ This repository includes six public, installable root skills:
 | [`statements-to-interest`](statements-to-interest/) | Extract reviewed foreign-bank interest support after preflight. |
 | [`privacy-gate`](privacy-gate/) | Block secrets, private data, and unsafe exports before publishing. |
 
-[`skill-forge`](https://github.com/zztimur/skill-forge) is a separate companion
-project linked here as a submodule. It audits and pressure-tests Agent Skills;
-it is not one of the six root skills and is not inside the FBAR Proof Kit bundle.
-
 [`workpaper-kit`](workpaper-kit/) is internal shared rendering code, not an
 invokable skill. Its vendored copies are synchronized and hash-checked so every
 standalone package remains portable.
@@ -237,14 +233,14 @@ Security problems belong in the private process described in
 ## Maintainer release gate
 
 CI tests Python 3.11, 3.12, and 3.13. It runs the official Agent Skills
-reference validator, strict Skill Forge package inspection, plugin-bundle drift
+reference validator, plugin-bundle drift
 checks, privacy scans, deterministic unit/integration suites, happy/refusal demo
 assertions, and PDF generation tests.
 
 Install the release-gate dependencies in an isolated Python environment:
 
 ```bash
-python3 -m pip install pdfplumber reportlab pypdf pillow \
+python3 -m pip install -r requirements.txt \
   'git+https://github.com/agentskills/agentskills.git@38a2ff82958afee88dadf4831509e6f7e9d8ef4e#subdirectory=skills-ref'
 ```
 

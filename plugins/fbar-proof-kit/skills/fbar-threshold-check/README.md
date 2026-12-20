@@ -168,7 +168,6 @@ After script changes:
 ```bash
 python3 -B fbar-threshold-check/scripts/fbar_threshold_check.py self-test
 python3 -B fbar-threshold-check/tests/run_postmortem_regressions.py
-python3 -S skill-forge/scripts/inspect_skill_package.py fbar-threshold-check --json --strict
 ```
 
 Before shipping a preflight-handoff change, also run the generated-PDF integration
@@ -186,4 +185,4 @@ If Claude Code is available locally:
 claude plugin validate --strict fbar-threshold-check
 ```
 
-`privacy-gate` and `skill-forge` are the repo gatekeepers. If either complains, fix the package before shipping.
+`privacy-gate` is the repo gatekeeper. If it complains, fix the package before shipping.

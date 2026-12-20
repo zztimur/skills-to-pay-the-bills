@@ -149,12 +149,11 @@ If it reports `pdfplumber missing` in Codex Desktop, call `load_workspace_depend
 
 ## Maintainer Checks
 
-After changing this skill (not needed for normal use), run `self-test` plus the repo gatekeeper:
+After changing this skill (not needed for normal use), run `self-test` and the regression suite:
 
 ```bash
 python3 -B "<package-root>/scripts/fbar_threshold_check.py" self-test
 python3 -B "<package-root>/tests/run_postmortem_regressions.py"
-python3 -S skill-forge/scripts/inspect_skill_package.py "<package-root>" --json --strict
 claude plugin validate --strict "<package-root>"  # when Claude tooling is available
 ```
 

@@ -147,8 +147,7 @@ If the PDF layout changes, render a sample PDF and actually look at the pages. A
 Before shipping:
 
 ```bash
-python3 -S skill-forge/scripts/inspect_skill_package.py get-yearly-fx-rate --json --strict
 claude plugin validate --strict get-yearly-fx-rate
 ```
 
-If the Anthropic skill-creator `quick_validate.py` is installed, run it against `get-yearly-fx-rate` too; otherwise the strict inspector and `claude plugin validate` are the gate. `skill-forge` is the gatekeeper for this repo. If it complains, fix the package before pushing.
+If the Anthropic skill-creator `quick_validate.py` is installed, run it against `get-yearly-fx-rate` too. In the source repository, `scripts/release-check.sh` is the full gate.

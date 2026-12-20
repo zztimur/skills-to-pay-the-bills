@@ -171,7 +171,6 @@ After script changes:
 python3 -B statement-intake-preflight/scripts/statement_intake_preflight.py dependency-check
 python3 -B statement-intake-preflight/scripts/statement_intake_preflight.py self-test
 python3 -B statement-intake-preflight/scripts/statement_intake_preflight.py smoke-test
-python3 -S skill-forge/scripts/inspect_skill_package.py statement-intake-preflight --json --strict
 ```
 
 The `self-test` is dependency-free and runs in CI. Before shipping a detector
@@ -195,4 +194,4 @@ After reinstalling, verify source/installed parity:
 diff -qr statement-intake-preflight ~/.codex/skills/statement-intake-preflight
 ```
 
-`privacy-gate` and `skill-forge` are the repo gatekeepers. If either complains, fix the package before shipping.
+`privacy-gate` is the repo gatekeeper. If it complains, fix the package before shipping.

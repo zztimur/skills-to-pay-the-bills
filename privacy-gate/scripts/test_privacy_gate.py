@@ -467,7 +467,7 @@ class PrivacyGateTests(unittest.TestCase):
         # A value that reads a secret (env var, settings, subscript) is not a
         # hardcoded credential and must not be flagged. Names and values are
         # kept in separate literals so this test file has no "name = value"
-        # line for either scanner (privacy-gate or the skill-forge inspector).
+        # line for the privacy-gate scanner to flag.
         eq = " = "
         references = [
             ("api_key", "os.environ.get('API_KEY')"),

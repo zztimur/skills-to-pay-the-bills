@@ -2,7 +2,7 @@
 """Adversarial pressure suite for statement-intake-preflight (real-PDF, end-to-end).
 
 This is the committed graduation of the audit red-team corpus. Every failure
-mode a past skill-forge audit round surfaced is reproduced here as a real PDF
+mode a past audit round surfaced is reproduced here as a real PDF
 driven through the actual CLI, so a future edit that regresses one is caught
 before it ships. It complements the in-script `self-test` (which covers the same
 findings on a fast, dependency-free *synthetic* path): this suite additionally
