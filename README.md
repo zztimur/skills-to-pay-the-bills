@@ -89,10 +89,20 @@ npx skills add zztimur/skills-to-pay-the-bills \
 ```
 
 Keep the three `--skill` flags. Without them the CLI offers all six skills in
-this repository, and three of those are not part of the FBAR check. That CLI is
-a third-party tool and sends anonymous install telemetry by default. Put
-`DISABLE_TELEMETRY=1` in front of the command to turn it off. To avoid it
-entirely, download the `fbar-proof-kit` ZIP and `SHA256SUMS` from the
+this repository, and three of those are not part of the FBAR check.
+
+That CLI is a third-party tool and sends anonymous install telemetry by
+default. To install without it:
+
+```bash
+DISABLE_TELEMETRY=1 npx skills add zztimur/skills-to-pay-the-bills \
+  --skill statement-intake-preflight \
+  --skill get-year-end-fx-rate \
+  --skill fbar-threshold-check
+```
+
+To avoid the CLI entirely, download the `fbar-proof-kit` ZIP and `SHA256SUMS`
+from the
 [latest release](https://github.com/zztimur/skills-to-pay-the-bills/releases/latest).
 
 **One requirement.** The skills run Python scripts on your machine. The Python
@@ -149,9 +159,10 @@ python3 -m pip install -r requirements.txt
 examples/fbar-proof-demo/run_demo.py
 ```
 
-The run takes a few seconds, makes no network request, and ends with
-`[9/9] PASS`. Everything it writes goes to `work/fbar-proof-demo/`, which git
-ignores, so your checkout stays clean. Open these two files first:
+The run takes a few seconds and makes no network request. It prints
+`[9/9] PASS`, then says what it showed and which files to open. Everything it
+writes goes to `work/fbar-proof-demo/`, which git ignores, so your checkout
+stays clean. Open these two files first:
 
 - `work/fbar-proof-demo/artifacts/happy-path/fbar-2025-summary.pdf`: the
   answer for a complete year of statements.
@@ -165,8 +176,8 @@ explains each one. The same packet is committed under
 [`examples/fbar-proof-demo/artifacts/`](examples/fbar-proof-demo/artifacts/) if
 you would rather read than run.
 
-To confirm that the current code still reproduces the committed samples,
-without writing any files:
+To check that the current code still passes both cases, and that the committed
+sample packet still verifies against its own hashes, without writing any files:
 
 ```bash
 examples/fbar-proof-demo/run_demo.py --check

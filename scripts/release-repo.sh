@@ -101,8 +101,9 @@ fi
 if [ -n "$(git tag -l 'v[0-9]*')" ] && ! git rev-parse --verify --quiet "refs/tags/v$current_version" >/dev/null; then
     cat >&2 <<EOF
 release-repo: VERSION is $current_version, but there is no v$current_version tag.
-That version was prepared by hand and has not been published. To publish it as
-written, run the checks and push a tag from main:
+That version was prepared by hand and has not been published. (If you tagged it
+on another machine, run "git fetch --tags" first.) To publish it as written,
+run the checks and push a tag from main:
   bash scripts/release-check.sh
   git tag -a v$current_version -m "Release v$current_version"
   git push origin main refs/tags/v$current_version

@@ -22,12 +22,13 @@ examples/fbar-proof-demo/run_demo.py
 
 Every output goes to `work/fbar-proof-demo/`, which git ignores. A run never
 changes a tracked file, so `git status` stays clean. Use `--out <folder>` to
-write somewhere else.
+write somewhere else. `--out` refuses the two folders that hold the tracked
+samples.
 
 | Command | What it does |
 | --- | --- |
 | `run_demo.py` | Runs both paths and writes the packet to `work/fbar-proof-demo/`. |
-| `run_demo.py --check` | Runs both paths in a temporary folder and rechecks the committed samples. Writes nothing. |
+| `run_demo.py --check` | Runs both paths in a temporary folder and rechecks the committed samples. Writes nothing. Takes no other options. |
 | `run_demo.py --media` | Also renders the PDF screenshots and the terminal GIF into `work/fbar-proof-demo/media/`. Needs Poppler's `pdftoppm` (`brew install poppler` or `sudo apt install poppler-utils`). |
 | `run_demo.py --update-committed` | Maintainers only. Regenerates the tracked sample packet in this folder and the README media in `docs/assets/demo/`. Needs Poppler. |
 
@@ -118,6 +119,7 @@ Run-level evidence:
 The checksum manifest covers the statement fixtures, retained workflow packet
 including postflight/verification JSON, run transcript, demo manifest, and
 public media. It intentionally excludes both copies of the checksum manifest
-itself. `run_demo.py --check` runs the current code in scratch and independently
-rechecks that the committed sample schemas, artifact inventory, and portable
-postflight result are current.
+itself. `run_demo.py --check` runs the current code in scratch and separately
+rechecks the committed samples: their schema versions, the expected answers, and
+that the packet still verifies against its own postflight hashes. It does not
+compare fresh output with the committed files byte for byte.

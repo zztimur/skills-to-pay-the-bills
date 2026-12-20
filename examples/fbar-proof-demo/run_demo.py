@@ -18,6 +18,7 @@ import hashlib
 import importlib.util
 import json
 import os
+import re
 import shlex
 import shutil
 import subprocess
@@ -115,16 +116,35 @@ def _missing_packages() -> list[str]:
     ]
 
 
+MINIMUM_PYTHON = (3, 11)
+
+
+def _runtime_problem() -> tuple[str, str] | None:
+    """Return (short reason, full hint) when this Python cannot run the demo."""
+    if sys.version_info < MINIMUM_PYTHON:
+        found = f"{sys.version_info.major}.{sys.version_info.minor}"
+        return (
+            f"Python {found} is too old",
+            f"This is Python {found} ({sys.executable}). The demo needs Python 3.11, 3.12 or 3.13. "
+            "Create the virtual environment with a newer Python, for example: python3.12 -m venv .venv",
+        )
+    missing = _missing_packages()
+    if missing:
+        return (
+            f"{', '.join(missing)} not found",
+            f"This Python ({sys.executable}) is missing: {', '.join(missing)}. "
+            "Activate the virtual environment from the README's \"Run the demo\" steps, "
+            "or install the packages with: python3 -m pip install -r requirements.txt",
+        )
+    return None
+
+
 def _bootstrap_runtime() -> None:
     """Relaunch with Codex's bundled artifact runtime when plain Python is lean."""
-    missing = _missing_packages()
-    if not missing:
+    problem = _runtime_problem()
+    if problem is None:
         return
-    install_hint = (
-        f"This Python ({sys.executable}) is missing: {', '.join(missing)}. "
-        "Activate the virtual environment from the README's \"Run the demo\" steps, "
-        "or install the packages with: python3 -m pip install -r requirements.txt"
-    )
+    reason, install_hint = problem
     if os.environ.get("FBAR_DEMO_RUNTIME_BOOTSTRAPPED") == "1":
         raise DemoError(install_hint)
 
@@ -144,7 +164,7 @@ def _bootstrap_runtime() -> None:
         environment = dict(os.environ)
         environment["FBAR_DEMO_RUNTIME_BOOTSTRAPPED"] = "1"
         print(
-            f"note: {', '.join(missing)} not found in {sys.executable}; "
+            f"note: {reason} in {sys.executable}; "
             f"relaunching with the Codex bundled Python at {candidate}",
             file=sys.stderr,
             flush=True,
@@ -611,6 +631,15 @@ def write_checksums(paths: Iterable[Path], destinations: Sequence[Path]) -> None
         destination.write_text(content, encoding="utf-8")
 
 
+# Matches this checkout's path, but not the start of a longer sibling path such
+# as "<checkout>-demo-out".
+_REPO_PREFIX_PATTERN = re.compile(re.escape(str(REPO_ROOT.resolve())) + r"(?![\w.-])")
+
+
+def replace_repo_prefix(text: str) -> str:
+    return _REPO_PREFIX_PATTERN.sub(PUBLISHED_REPO_PREFIX, text)
+
+
 def replace_text_values(paths: Iterable[Path], replacements: dict[str, str]) -> None:
     for path in paths:
         if not path.is_file():
@@ -642,7 +671,11 @@ def sanitize_published_text_artifacts(
         if path.is_file() and path.suffix.lower() in {".json", ".csv", ".md", ".txt"}
     ]
     old_preflight_hashes = {preflight: sha256_file(preflight) for preflight, _handoff in preflight_pairs}
-    replace_text_values(text_paths, {str(REPO_ROOT.resolve()): PUBLISHED_REPO_PREFIX})
+    for path in text_paths:
+        text = path.read_text(encoding="utf-8")
+        updated = replace_repo_prefix(text)
+        if updated != text:
+            path.write_text(updated, encoding="utf-8")
 
     hash_replacements = {
         old_hash: sha256_file(preflight)
@@ -1127,7 +1160,7 @@ def run_demo(layout: DemoLayout) -> None:
     if media_root is not None:
         final_console_lines.append(f"      {repo_relative(media_root / TERMINAL_GIF_ASSET)} (36 seconds)")
     published_transcript = [
-        line.replace(str(REPO_ROOT.resolve()), PUBLISHED_REPO_PREFIX).replace(str(Path(sys.executable).resolve()), "python3")
+        replace_repo_prefix(line).replace(str(Path(sys.executable).resolve()), "python3")
         for line in raw_transcript
     ]
     transcript_path.write_text(
@@ -1137,7 +1170,7 @@ def run_demo(layout: DemoLayout) -> None:
 
     checksum_inputs = [
         *statements,
-        *(path for path in artifact_root.rglob("*") if path.is_file()),
+        *(path for folder in (happy, refusal) for path in folder.rglob("*") if path.is_file()),
         manifest_path,
         transcript_path,
         *media_paths,
@@ -1167,8 +1200,11 @@ def run_demo(layout: DemoLayout) -> None:
     print(f"  {repo_relative(refusal_record)}")
     if layout.committed:
         print("The committed sample packet and README media were regenerated; review `git diff` before committing.")
+        print("The plugin bundle copies two of those images. Refresh it with: python3 -B scripts/sync-plugin-bundles.py")
+    elif layout.run_root == DEFAULT_OUTPUT_ROOT:
+        print(f"All output is in {repo_relative(layout.run_root)}, which git ignores. No tracked file was changed.")
     else:
-        print(f"All output is in {repo_relative(layout.run_root)}. No tracked file was changed.")
+        print(f"All output is in {repo_relative(layout.run_root)}.")
         if media_root is None:
             print("Screenshots and the terminal GIF were not rendered; pass --media to render them (needs Poppler).")
 
@@ -1220,7 +1256,7 @@ def parse_args(argv: Sequence[str]) -> argparse.Namespace:
     parser.add_argument(
         "--out",
         type=Path,
-        default=DEFAULT_OUTPUT_ROOT,
+        default=None,
         help="Output folder for this run (default: work/fbar-proof-demo, which is git-ignored).",
     )
     parser.add_argument(
@@ -1243,10 +1279,22 @@ def parse_args(argv: Sequence[str]) -> argparse.Namespace:
     # Media used to be on by default. Accepted so older commands keep working.
     parser.add_argument("--skip-media", action="store_true", help=argparse.SUPPRESS)
     args = parser.parse_args(argv)
-    if args.update_committed and args.out != DEFAULT_OUTPUT_ROOT:
+    if args.check and (args.out is not None or args.media or args.update_committed or args.skip_media):
+        parser.error("--check runs on its own; it cannot be combined with other options.")
+    if args.update_committed and args.out is not None:
         parser.error("--update-committed writes to the tracked sample folders and cannot be combined with --out.")
     if args.skip_media and (args.media or args.update_committed):
         parser.error("--skip-media cannot be combined with --media or --update-committed.")
+    if args.out is None:
+        args.out = DEFAULT_OUTPUT_ROOT
+    else:
+        args.out = args.out.resolve()
+        for protected in (DEMO_ROOT, COMMITTED_MEDIA_ROOT):
+            if args.out == protected or protected in args.out.parents:
+                parser.error(
+                    f"--out cannot point inside {repo_relative(protected)}, which holds the tracked samples. "
+                    "Use --update-committed to regenerate them."
+                )
     return args
 
 
@@ -1256,7 +1304,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         if args.check:
             run_ephemeral_check()
         else:
-            layout = committed_layout() if args.update_committed else scratch_layout(args.out.resolve(), media=args.media)
+            layout = committed_layout() if args.update_committed else scratch_layout(args.out, media=args.media)
             run_demo(layout)
     except subprocess.TimeoutExpired:
         print("FAIL: ephemeral demo check exceeded 180 seconds", file=sys.stderr)

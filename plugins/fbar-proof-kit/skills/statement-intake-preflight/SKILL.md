@@ -1,6 +1,6 @@
 ---
 name: statement-intake-preflight
-description: Step 1 of the FBAR $10,000 check (fbar-threshold-check), and the first step before statements-to-interest. Use when foreign bank statement PDFs or account certificates need checking before anything is calculated from them. Confirms the PDFs have readable text, cover the whole year with no missing months, and belong to one account, one bank and one currency, then lists anything the user must confirm. Writes the handoff file the next step requires. Does not calculate balances, interest or exchange rates.
+description: Step 1 of the FBAR $10,000 check (fbar-threshold-check), and the first step before statements-to-interest. Use when foreign bank statement PDFs or account certificates need checking before anything is calculated from them. Checks that the PDFs have readable text, cover the whole year with no missing months, and belong to one account, one bank and one currency, then lists anything the user must confirm. Writes the handoff file the next step requires. Does not calculate balances, interest or exchange rates.
 ---
 
 # Statement Intake Preflight
@@ -9,7 +9,7 @@ Preflight one bank statement set before a downstream statement workflow. Produce
 
 ## Where This Skill Sits
 
-This is step 1 of the FBAR check, whose entry point is `fbar-threshold-check`, and step 1 before `statements-to-interest`. If the user asked an FBAR question and you opened this skill first, read `fbar-threshold-check/SKILL.md` once for the order of steps, then use the commands below. This skill's work ends when the ready or reviewed handoff JSON is written. The command that consumes that JSON is in the downstream skill's own SKILL.md, not here.
+This is step 1 of the FBAR check, whose entry point is `fbar-threshold-check`, and step 1 before `statements-to-interest`. If the user asked an FBAR question and you opened this skill first, read the `fbar-threshold-check` skill once for the order of steps, then use the commands below. This skill's work ends when the ready or reviewed handoff JSON is written. The command that consumes that JSON is in the downstream skill's own SKILL.md, not here.
 
 ## Required Workflow
 

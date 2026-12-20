@@ -1,6 +1,6 @@
 ---
 name: fbar-threshold-check
-description: Use when someone asks "do I need to file an FBAR?" or "did my foreign bank accounts go over $10,000?". Checks the FBAR (FinCEN Form 114) $10,000 threshold for one calendar year from the person's own foreign bank statement PDFs (with selectable text, not scans) or from balances they attest to. Builds a day-by-day balance for each account, converts it to US dollars at the Treasury year-end rate, and answers yes, no, or not enough records, with a PDF, CSV and JSON packet a tax preparer can check. Entry point of a three-step check that runs statement-intake-preflight first, then this skill, with get-year-end-fx-rate for accounts not held in US dollars. Answers the threshold question only and does not decide who must file, prepare or file the form, or give tax or legal advice.
+description: Use when someone asks "do I need to file an FBAR?" or "did my foreign bank accounts go over $10,000?". Checks the FBAR (FinCEN Form 114) $10,000 threshold for one calendar year from the person's own foreign bank statement PDFs (with selectable text, not scans) or from balances they attest to. Builds a day-by-day balance for each account, converts it to US dollars at the Treasury year-end rate, and answers yes, no, a lower and upper answer when a maximum has no date, or not enough records, with a PDF, CSV and JSON packet a tax preparer can check. Entry point of a three-step check that runs statement-intake-preflight first, then this skill, with get-year-end-fx-rate for accounts not held in US dollars. Answers the threshold question only and does not decide who must file, prepare or file the form, or give tax or legal advice.
 ---
 
 # FBAR Threshold Check
@@ -15,7 +15,7 @@ This skill is the entry point of the FBAR check. For each account, work in this 
 2. This skill extracts the day-by-day ledger with `extract-account` and stops for the user's review.
 3. For an account not held in US dollars, `get-year-end-fx-rate` writes the year-end rate `workpaper.json`. This skill then finishes with `confirm-account`, `aggregate` and `verify-packet`.
 
-Every command after the handoff JSON is in this file. Neither companion skill sends you back here for instructions.
+Every command after the handoff JSON is in this file.
 
 ## Required Workflow
 
